@@ -32,26 +32,30 @@ function Notes() {
   const [search, setSearch] = useState('')
   const titleRef = useRef(null)
 
+  // Added error handling and cleanup for loading notes from the API
   useEffect(() => {
     let ignore = false
+
     async function loadNotes() {
-      const res = await fetch(API_URL + '/notes')
-      const data = await res.json()
-      setNotes(data)
       try {
         const res = await fetch(API_URL + '/notes')
+
         if (!res.ok) {
           throw new Error('The server answered ' + res.status)
         }
+
         const data = await res.json()
+
         if (!ignore) setNotes(data)
       } catch (err) {
         if (!ignore) setError(err.message)
       }
+
       if (!ignore) setLoading(false)
     }
- 
+
     loadNotes()
+
     return () => {
       ignore = true
     }
@@ -80,7 +84,8 @@ function Notes() {
   }
 
   // STEP 5: Add a note
-  function handleSubmit(event) {
+  // Modified to send a POST request to the API instead of adding the note locally
+  async function handleSubmit(event) {
     event.preventDefault()
 
     const title = formData.title.trim()
@@ -88,22 +93,33 @@ function Notes() {
 
     if (!title || !body) return
 
-    const newNote = {
-      id: Date.now(),
-      title,
-      body,
+    try {
+      const res = await fetch(API_URL + '/notes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, body }),
+      })
+
+      if (!res.ok) {
+        throw new Error('The server answered ' + res.status)
+      }
+
+      const newNote = await res.json()
+
+      setNotes((previousNotes) => [...previousNotes, newNote])
+
+      setFormData({
+        title: '',
+        body: '',
+      })
+
+      localStorage.removeItem('draft')
+
+      titleRef.current.focus() // added on step 6
+    } catch (err) {
+      // Added to display errors returned by the API
+      setError(err.message)
     }
-
-    setNotes((previousNotes) => [...previousNotes, newNote])
-
-    setFormData({
-      title: '',
-      body: '',
-    })
-
-    localStorage.removeItem('draft')
-
-    titleRef.current.focus() // added on step 6
   }
 
   // STEP 6: Delete a note
