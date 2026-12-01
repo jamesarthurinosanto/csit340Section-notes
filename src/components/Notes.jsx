@@ -2,18 +2,7 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import NoteCard from './NoteCard.jsx'
 
-const startingNotes = [
-  {
-    id: 1,
-    title: 'Review map and filter',
-    body: 'Redo the TodoMVC steps without looking at the guide.',
-  },
-  {
-    id: 2,
-    title: 'Prepare for the quiz',
-    body: 'Practice writing one handler for many inputs.',
-  },
-]
+const API_URL = import.meta.env.VITE_API_URL
 
 function Notes() {
   // const [notes, setNotes] = useState([
@@ -29,10 +18,7 @@ function Notes() {
   //   },
   // ])
 
-  const [notes, setNotes] = useState(() => {
-    const saved = localStorage.getItem('notes')
-    return saved ? JSON.parse(saved) : startingNotes
-  })
+  const [notes, setNotes] = useState([])
 
   const [formData, setFormData] = useState(() => {
     const savedDraft = localStorage.getItem('draft')
@@ -46,8 +32,14 @@ function Notes() {
   const titleRef = useRef(null)
 
   useEffect(() => {
-    localStorage.setItem('notes', JSON.stringify(notes))
-  }, [notes])
+    async function loadNotes() {
+      const res = await fetch(API_URL + '/notes')
+      const data = await res.json()
+      setNotes(data)
+    }
+ 
+    loadNotes()
+  }, [])
 
   // in instructions "formData" is "form"
   useEffect(() => {
